@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Return & Refund Abuse Dashboard</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f7f6;
+            color: #1f2937;
+        }
+
+        header {
+            background: #075e49;
+            color: white;
+            padding: 25px 50px;
+        }
+
+        header h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            opacity: 0.9;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 35px auto;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        .card-title {
+            color: #6b7280;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .card-value {
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        .red {
+            color: #dc2626;
+        }
+
+        .orange {
+            color: #ea580c;
+        }
+
+        .green {
+            color: #059669;
+        }
+
+        .blue {
+            color: #2563eb;
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #07855f;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #056b4d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background: #f9fafb;
+            color: #374151;
+        }
+
+        .risk {
+            font-weight: bold;
+            padding: 6px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .risk-high {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .risk-medium {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+
+        .risk-low {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .customer-details {
+            display: none;
+            margin-top: 25px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .detail-box {
+            background: #f8fafc;
+            padding: 18px;
+            border-radius: 8px;
+        }
+
+        .detail-box span {
+            display: block;
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .detail-box strong {
+            font-size: 22px;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 7px;
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        @media(max-width: 900px) {
+
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .details-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<header>
+
+    <h1>Return & Refund Abuse Detection</h1>
+
+    <p>
+        AI-Based Customer Behavioral Risk Assessment Dashboard
+    </p>
+
+</header>
+
+
+<div class="container">
+
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="cards">
+
+        <div class="card">
+
+            <div class="card-title">
+                Customers Analyzed
+            </div>
+
+            <div
+                id="totalCustomers"
+                class="card-value blue">
+                0
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">
+                High Risk
+            </div>
+
+            <div
+                id="highRisk"
+                class="card-value red">
+                0
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">
+                Medium Risk
+            </div>
+
+            <div
+                id="mediumRisk"
+                class="card-value orange">
+                0
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">
+                Low Risk
+            </div>
+
+            <div
+                id="lowRisk"
+                class="card-value green">
+                0
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- CUSTOMER SEARCH -->
+
+    <div class="section">
+
+        <h2>Analyze Customer</h2>
+
+        <div class="search-box">
+
+            <input
+                type="text"
+                id="customerId"
+                placeholder="Enter Customer ID">
+
+            <button onclick="analyzeCustomer()">
+                Analyze
+            </button>
+
+        </div>
+
+        <div
+            id="status"
+            class="status"
+            style="display:none;">
+        </div>
+
+
+        <!-- CUSTOMER DETAILS -->
+
+        <div
+            id="customerDetails"
+            class="customer-details">
+
+            <h2>AI Risk Assessment</h2>
+
+            <div class="details-grid">
+
+                <div class="detail-box">
+
+                    <span>Customer ID</span>
+
+                    <strong id="detailCustomer">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <div class="detail-box">
+
+                    <span>Risk Score</span>
+
+                    <strong
+                        id="detailRisk"
+                        class="red">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <div class="detail-box">
+
+                    <span>Risk Level</span>
+
+                    <strong id="detailLevel">
+                        -
+                    </strong>
+
+                </div>
+                
+<div class="detail-box">
+    <span>Behavioral Risk Score</span>
+    <strong id="detailBehavioralRisk">- / 100</strong>
+</div>
+
+<div class="detail-box">
+    <span>Behavioral Risk Level</span>
+    <strong id="detailBehavioralLevel">-</strong>
+</div>
+
+
+
+                <div class="detail-box">
+
+                    <span>Total Orders</span>
+
+                    <strong id="detailOrders">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <div class="detail-box">
+
+                    <span>Total Returns</span>
+
+                    <strong id="detailReturns">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <div class="detail-box">
+
+                    <span>Return Rate</span>
+
+                    <strong id="detailReturnRate">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <div class="detail-box">
+
+                    <span>Support Contacts</span>
+
+                    <strong id="detailSupport">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <div class="detail-box">
+
+                    <span>Previous Disputes</span>
+
+                    <strong id="detailDisputes">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <div class="detail-box">
+
+                    <span>Anomaly Status</span>
+
+                    <strong id="detailAnomaly">
+                        -
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- PREDICTION TABLE -->
+
+    <div class="section">
+
+        <h2>Recent AI Predictions</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Customer ID</th>
+
+                    <th>Risk Score</th>
+
+                    <th>Risk Level</th>
+
+                    <th>Anomaly</th>
+
+                    <th>Prediction</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="predictionTable">
+
+                <tr>
+
+                    <td colspan="5">
+                        Loading predictions...
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+<!-- SHAP MODEL EXPLANATION -->
+
+<div class="section">
+    <h2>Why This Prediction?</h2>
+
+    <p>
+        Understand which customer behaviors contributed
+        to the AI model's prediction.
+    </p>
+    
+<button onclick="loadShapExplanation()">
+    Explain Prediction with SHAP
+</button>
+
+    <div id="shapExplanation">
+        <p>Analyze a customer to view the model explanation.</p>
+    </div>
+</div>
+
+</div>
+
+
+<script>
+
+const API_URL = "http://127.0.0.1:8000";
+
+
+async function analyzeCustomer() {
+
+    const customerId =
+        document.getElementById("customerId").value.trim();
+
+    if (!customerId) {
+
+        alert("Please enter a Customer ID.");
+
+        return;
+    }
+
+
+    try {
+
+        const response = await fetch(
+            `${API_URL}/analyze-customer`,
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    customer_id: customerId
+                })
+
+            }
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Customer analysis failed."
+            );
+        }
+
+
+        const data =
+            await response.json();
+
+        console.log("FULL CUSTOMER API RESPONSE:", data);
+console.log("CUSTOMER HISTORY:", data.customer_history);
+        displayCustomer(data);
+
+
+        const status =
+            document.getElementById("status");
+
+        status.style.display = "block";
+
+        status.textContent =
+            "Customer analysis completed successfully.";
+
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Unable to analyze customer. Make sure FastAPI is running."
+        );
+
+    }
+
+}
+
+async function loadShapExplanation() {
+    const customerId = document
+        .getElementById("customerId")
+        .value.trim();
+
+    const container = document.getElementById("shapExplanation");
+
+    if (!customerId) {
+        container.textContent = "Enter a customer ID first.";
+        return;
+    }
+
+    container.textContent = "Generating SHAP explanation...";
+
+    try {
+        const response = await fetch(`${API_URL}/analyze-customer`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                customer_id: customerId
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Customer analysis failed.");
+        }
+
+        const customer = await response.json();
+        const history = customer.customer_history;
+
+        if (!history) {
+            throw new Error("Customer history was not returned.");
+        }
+
+        const totalOrders = history.total_orders_lifetime || 0;
+        const totalReturns = history.total_returns_lifetime || 0;
+
+        const refundAmount = history.total_refund_amount || 0;
+        const totalOrderValue = history.total_order_value || 0;
+
+        const features = {
+            total_orders_lifetime: totalOrders,
+            total_returns_lifetime: totalReturns,
+            return_rate_pct: totalOrders
+                ? (totalReturns / totalOrders) * 100
+                : 0,
+            customer_support_contacts:
+                history.customer_support_contacts || 0,
+            previous_dispute_count:
+                history.previous_dispute_count || 0,
+            wishlist_to_cart_time_hrs:
+                history.wishlist_to_cart_time_hrs || 0,
+            refund_to_order_ratio: totalOrderValue
+                ? refundAmount / totalOrderValue
+                : 0,
+            returns_per_order: totalOrders
+                ? totalReturns / totalOrders
+                : 0,
+            disputes_per_order: totalOrders
+                ? (history.previous_dispute_count || 0) / totalOrders
+                : 0,
+            support_contacts_per_order: totalOrders
+                ? (history.customer_support_contacts || 0) / totalOrders
+                : 0
+        };
+
+        const shapResponse = await fetch(`${API_URL}/explain`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(features)
+        });
+
+        if (!shapResponse.ok) {
+            throw new Error("SHAP explanation request failed.");
+        }
+
+        const explanation = await shapResponse.json();
+
+        container.replaceChildren();
+
+        const note = document.createElement("p");
+        note.textContent = explanation.note;
+        container.appendChild(note);
+
+        explanation.top_contributing_features.forEach(item => {
+            const row = document.createElement("div");
+            row.className = "detail-box";
+
+            const name = document.createElement("strong");
+            name.textContent = item.feature.replaceAll("_", " ");
+
+            const value = document.createElement("p");
+            value.textContent =
+                `SHAP contribution: ${item.contribution}`;
+
+            row.append(name, value);
+            container.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error("SHAP explanation error:", error);
+        container.textContent =
+            "Unable to load the explanation. Check the API and browser console.";
+    }
+}
+
+
+
+
+function displayCustomer(data) {
+    const history = data.customer_history;
+    const analysis = data.analysis;
+
+    document.getElementById("customerDetails").style.display = "block";
+
+    document.getElementById("detailCustomer").textContent =
+        data.customer_id;
+
+    document.getElementById("detailRisk").textContent =
+        `${Number(analysis.risk_score ?? 0).toFixed(2)}%`;
+
+    document.getElementById("detailLevel").textContent =
+        analysis.risk_level ?? "UNKNOWN";
+
+    document.getElementById("detailOrders").textContent =
+        history.total_orders_lifetime ?? 0;
+
+    document.getElementById("detailReturns").textContent =
+        history.total_returns_lifetime ?? 0;
+
+    const totalOrders = Number(history.total_orders_lifetime ?? 0);
+const totalReturns = Number(history.total_returns_lifetime ?? 0);
+
+const returnRate = totalOrders > 0
+    ? (totalReturns / totalOrders) * 100
+    : 0;
+
+document.getElementById("detailReturnRate").textContent =
+    `${returnRate.toFixed(2)}%`;
+
+    document.getElementById("detailSupport").textContent =
+        history.customer_support_contacts ?? 0;
+
+    document.getElementById("detailDisputes").textContent =
+        history.previous_dispute_count ?? 0;
+
+    document.getElementById("detailAnomaly").textContent =
+        analysis.anomaly_detected ? "DETECTED" : "NORMAL";
+
+    const riskElement = document.getElementById("detailRisk");
+    riskElement.className = "card-value";
+
+    if (analysis.risk_level === "HIGH") {
+        riskElement.classList.add("red");
+    } else if (analysis.risk_level === "MEDIUM") {
+        riskElement.classList.add("orange");
+    } else {
+        riskElement.classList.add("green");
+    }
+
+    // Display the separate behavioral risk assessment.
+    // Create these HTML elements in the next step if needed.
+    const behavioralScore =
+        document.getElementById("detailBehavioralRisk");
+
+    const behavioralLevel =
+        document.getElementById("detailBehavioralLevel");
+
+    if (behavioralScore) {
+        behavioralScore.textContent =
+            `${analysis.behavioral_risk_score ?? 0}/100`;
+    }
+
+    if (behavioralLevel) {
+        behavioralLevel.textContent =
+            analysis.behavioral_risk_level ?? "UNKNOWN";
+    }
+}
+
+
+
+async function loadPredictions() {
+
+    try {
+
+        const response =
+            await fetch(
+                `${API_URL}/dashboard/recent`
+            );
+
+
+        const data =
+            await response.json();
+
+
+        const predictions = Array.isArray(data)
+    ? data
+    : (data.predictions || []);
+
+
+        document.getElementById(
+            "totalCustomers"
+        ).textContent =
+            predictions.length;
+
+
+        let high = 0;
+
+        let medium = 0;
+
+        let low = 0;
+
+
+        predictions.forEach(
+            prediction => {
+
+                if (
+                    prediction.risk_level
+                    === "HIGH"
+                ) {
+
+                    high++;
+
+                }
+
+                else if (
+                    prediction.risk_level
+                    === "MEDIUM"
+                ) {
+
+                    medium++;
+
+                }
+
+                else {
+
+                    low++;
+
+                }
+
+            }
+        );
+
+
+        document.getElementById(
+            "highRisk"
+        ).textContent = high;
+
+
+        document.getElementById(
+            "mediumRisk"
+        ).textContent = medium;
+
+
+        document.getElementById(
+            "lowRisk"
+        ).textContent = low;
+
+
+        const table =
+            document.getElementById(
+                "predictionTable"
+            );
+
+
+        table.innerHTML = "";
+
+
+        if (predictions.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5">
+                        No predictions available yet.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+
+        predictions.forEach(
+            prediction => {
+
+                let riskClass =
+                    "risk-low";
+
+
+                if (
+                    prediction.risk_level
+                    === "HIGH"
+                ) {
+
+                    riskClass =
+                        "risk-high";
+
+                }
+
+                else if (
+                    prediction.risk_level
+                    === "MEDIUM"
+                ) {
+
+                    riskClass =
+                        "risk-medium";
+
+                }
+
+
+                const row =
+                    document.createElement(
+                        "tr"
+                    );
+
+
+                row.innerHTML = `
+
+                    <td>
+                        ${
+                            prediction.customer_id
+                            || "-"
+                        }
+                    </td>
+
+                    <td>
+                        ${
+                            prediction.risk_score
+                            || 0
+                        }%
+                    </td>
+
+                    <td>
+                        <span
+                            class="risk ${riskClass}">
+                            ${
+                                prediction.risk_level
+                                || "-"
+                            }
+                        </span>
+                    </td>
+
+                    <td>
+                        ${
+                            prediction.anomaly_detected
+                            ? "DETECTED"
+                            : "Normal"
+                        }
+                    </td>
+
+                    <td>
+                        ${
+                            prediction.prediction
+                            || "-"
+                        }
+                    </td>
+
+                `;
+
+
+                table.appendChild(row);
+
+            }
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Prediction loading failed:",
+            error
+        );
+
+    }
+
+}
+
+
+loadPredictions();
+
+</script>
+
+
+</body>
+
+</html>

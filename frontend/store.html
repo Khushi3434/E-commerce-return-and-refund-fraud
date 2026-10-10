@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ShopEase - Demo Store</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7f6;
+        }
+
+        header {
+            background: #075e45;
+            color: white;
+            padding: 20px 50px;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .products {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+        }
+
+        .product {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .product h2 {
+            margin-top: 0;
+        }
+
+        .price {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        button {
+            background: #12845f;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #0d684b;
+        }
+
+        .message {
+            margin-top: 25px;
+            padding: 15px;
+            background: #e6f6ef;
+            border-radius: 8px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>ShopEase</h1>
+    <p>Demo E-Commerce Store</p>
+</header>
+
+<div class="container">
+
+    <h2>Products</h2>
+
+    <div class="products">
+
+        <div class="product">
+            <h2>Wireless Headphones</h2>
+            <p>Premium noise-cancelling headphones.</p>
+
+            <div class="price">$120</div>
+
+            <button onclick="placeOrder('Wireless Headphones', 120)">
+                Buy Now
+            </button>
+        </div>
+
+
+        <div class="product">
+            <h2>Smart Watch</h2>
+            <p>Fitness and activity tracking smartwatch.</p>
+
+            <div class="price">$180</div>
+
+            <button onclick="placeOrder('Smart Watch', 180)">
+                Buy Now
+            </button>
+        </div>
+
+
+        <div class="product">
+            <h2>Running Shoes</h2>
+            <p>Lightweight running shoes.</p>
+
+            <div class="price">$90</div>
+
+            <button onclick="placeOrder('Running Shoes', 90)">
+                Buy Now
+            </button>
+        </div>
+
+    </div>
+
+
+    <div id="message" class="message"></div>
+
+</div>
+
+<script src="store.js"></script>
+
+</body>
+</html>
