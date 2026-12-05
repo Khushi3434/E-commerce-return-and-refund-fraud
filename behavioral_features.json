@@ -1,0 +1,15 @@
+
+{
+  "feature_names": [
+    "total_orders_lifetime",
+    "total_returns_lifetime",
+    "return_rate_pct",
+    "customer_support_contacts",
+    "previous_dispute_count",
+    "wishlist_to_cart_time_hrs",
+    "refund_to_order_ratio",
+    "returns_per_order",
+    "disputes_per_order",
+    "support_contacts_per_order"
+  ]
+}
