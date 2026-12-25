@@ -520,77 +520,90 @@
 const API_URL = "http://127.0.0.1:8000";
 
 
+
 async function analyzeCustomer() {
 
-    const customerId =
-        document.getElementById("customerId").value.trim();
+    const customerId = document
+        .getElementById("customerId")
+        .value.trim();
 
     if (!customerId) {
-
         alert("Please enter a Customer ID.");
-
         return;
     }
 
+    const status = document.getElementById("status");
+    const details = document.getElementById("customerDetails");
+
+    status.style.display = "block";
+    status.textContent = "Analyzing customer...";
+
+    details.style.display = "none";
 
     try {
 
         const response = await fetch(
             `${API_URL}/analyze-customer`,
             {
-
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json"
                 },
-
                 body: JSON.stringify({
                     customer_id: customerId
                 })
-
             }
         );
 
+        // Read the response only once
+        const responseText = await response.text();
 
-        if (!response.ok) {
+        let data;
 
+        try {
+            data = JSON.parse(responseText);
+        } catch {
             throw new Error(
-                "Customer analysis failed."
+                "Invalid API response: " + responseText
             );
         }
 
-
-        const data =
-            await response.json();
+        // Display actual backend errors
+        if (!response.ok) {
+            throw new Error(
+                `API Error ${response.status}: ${
+                    typeof data.detail === "string"
+                        ? data.detail
+                        : JSON.stringify(data.detail || data)
+                }`
+            );
+        }
 
         console.log("FULL CUSTOMER API RESPONSE:", data);
-console.log("CUSTOMER HISTORY:", data.customer_history);
+        console.log("CUSTOMER HISTORY:", data.customer_history);
+        console.log("CUSTOMER ANALYSIS:", data.analysis);
+
+        // Display customer information
         displayCustomer(data);
 
-
-        const status =
-            document.getElementById("status");
-
         status.style.display = "block";
-
         status.textContent =
             "Customer analysis completed successfully.";
 
+        // Refresh dashboard predictions
+        await loadPredictions();
 
+    } catch (error) {
+
+        console.error("Customer Analysis Error:", error);
+
+        status.style.display = "block";
+        status.textContent = "Analysis failed: " + error.message;
+
+        alert(error.message);
     }
-
-    catch (error) {
-
-        console.error(error);
-
-        alert(
-            "Unable to analyze customer. Make sure FastAPI is running."
-        );
-
-    }
-
 }
+
 
 async function loadShapExplanation() {
     const customerId = document
@@ -715,7 +728,7 @@ function displayCustomer(data) {
         data.customer_id;
 
     document.getElementById("detailRisk").textContent =
-        `${Number(analysis.risk_score ?? 0).toFixed(2)}%`;
+        `${Number(analysis.risk_score ?? 0).toFixed(4)}%`;
 
     document.getElementById("detailLevel").textContent =
         analysis.risk_level ?? "UNKNOWN";

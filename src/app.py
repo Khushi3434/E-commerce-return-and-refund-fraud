@@ -13,8 +13,6 @@ import json
 import os
 import uuid
 import numpy as np
-import pandas as pd
-
 
 # ============================================================
 # BASIC CONFIGURATION
@@ -28,7 +26,6 @@ load_dotenv(BASE_DIR / ".env")
 MONGO_URI = os.getenv("MONGODB_URI")
 DB_NAME = os.getenv("DB_NAME", "return_abuse")
 
-
 # ============================================================
 # FASTAPI APP
 # ============================================================
@@ -38,7 +35,6 @@ app = FastAPI(
     description="AI-based customer behavioral risk assessment system",
     version="1.0.0"
 )
-
 
 # ============================================================
 # CORS
@@ -51,7 +47,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 # ============================================================
 # MONGODB CONNECTION
@@ -66,7 +61,10 @@ predictions_collection = None
 
 if MONGO_URI:
     try:
-        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+        client = MongoClient(
+            MONGO_URI,
+            serverSelectionTimeoutMS=5000
+        )
         client.admin.command("ping")
 
         db = client[DB_NAME]
@@ -74,24 +72,15 @@ if MONGO_URI:
         customers_collection = db["customers"]
         orders_collection = db["orders"]
         predictions_collection = db["predictions"]
-        
+
         print("APP DATABASE:", db.name)
         print("APP ORDERS COLLECTION:", orders_collection.full_name)
-        print(
-    "APP DEMO ORDER COUNT:",
-    orders_collection.count_documents(
-        {"customer_id": "DEMO_HIGH_001"}
-    )
-)
-
-
         print("MongoDB connected successfully")
 
     except Exception as e:
         print("MongoDB connection failed:", e)
 else:
     print("MONGODB_URI not found in .env")
-
 
 # ============================================================
 # LOAD MACHINE LEARNING MODELS
@@ -102,9 +91,10 @@ isolation_forest = None
 
 try:
     xgboost_model = joblib.load(
-    MODELS_DIR / "xgboost_behavioral_model.pkl"
+    MODELS_DIR / "xgboost_return_abuse_model.pkl"
 )
     print("XGBoost model loaded successfully")
+
 except Exception as e:
     print("Could not load XGBoost model:", e)
 
@@ -113,9 +103,9 @@ try:
         MODELS_DIR / "isolation_forest_return_abuse.pkl"
     )
     print("Isolation Forest model loaded successfully")
+
 except Exception as e:
     print("Could not load Isolation Forest model:", e)
-
 
 # ============================================================
 # LOAD FEATURE CONFIGURATION
@@ -135,10 +125,6 @@ try:
 
 except Exception as e:
     print("Could not load behavioral feature configuration:", e)
-
-
-
-
 
 # ============================================================
 # SHAP MODEL EXPLAINABILITY
@@ -166,7 +152,6 @@ if xgboost_model is not None:
             nrows=100
         )
 
-        # Recreate the engineered features from raw columns
         raw_data["refund_to_order_ratio"] = (
             raw_data["refund_amount_requested_usd"]
             / raw_data["avg_order_value_usd"].replace(0, 1)
@@ -199,8 +184,6 @@ if xgboost_model is not None:
     except Exception as e:
         print("Could not initialize SHAP explainer:", e)
 
-
-
 # ============================================================
 # MONGODB SAFE CONVERTER
 # ============================================================
@@ -217,7 +200,10 @@ def make_mongo_safe(value):
         return float(value)
 
     if isinstance(value, np.ndarray):
-        return [make_mongo_safe(item) for item in value.tolist()]
+        return [
+            make_mongo_safe(item)
+            for item in value.tolist()
+        ]
 
     if isinstance(value, dict):
         return {
@@ -226,13 +212,15 @@ def make_mongo_safe(value):
         }
 
     if isinstance(value, (list, tuple)):
-        return [make_mongo_safe(item) for item in value]
+        return [
+            make_mongo_safe(item)
+            for item in value
+        ]
 
     if isinstance(value, pd.Timestamp):
         return value.to_pydatetime()
 
     return value
-
 
 # ============================================================
 # PYDANTIC MODELS
@@ -266,7 +254,6 @@ class CustomerAnalysisRequest(BaseModel):
 
     customer_id: str
 
-
 # ============================================================
 # ROOT
 # ============================================================
@@ -279,57 +266,71 @@ def root():
         "status": "running"
     }
 
-
 # ============================================================
-# CREATE MODEL INPUT
+# BEHAVIORAL RISK ASSESSMENT
 # ============================================================
-
-
 
 def calculate_behavioral_risk(features):
-    """Calculate an experimental rule-based behavioral risk index."""
 
     score = 0
     risk_factors = []
 
-    # Customer support activity
     if features["customer_support_contacts"] >= 6:
         score += 30
-        risk_factors.append("Very high customer support contacts")
+        risk_factors.append(
+            "Very high customer support contacts"
+        )
+
     elif features["customer_support_contacts"] >= 3:
         score += 15
-        risk_factors.append("Elevated customer support contacts")
+        risk_factors.append(
+            "Elevated customer support contacts"
+        )
 
-    # Previous disputes
     if features["previous_dispute_count"] >= 3:
         score += 30
-        risk_factors.append("Multiple previous disputes")
+        risk_factors.append(
+            "Multiple previous disputes"
+        )
+
     elif features["previous_dispute_count"] >= 1:
         score += 15
-        risk_factors.append("Previous customer disputes")
+        risk_factors.append(
+            "Previous customer disputes"
+        )
 
-    # Support contacts relative to order volume
     if features["support_contacts_per_order"] >= 0.20:
         score += 25
-        risk_factors.append("Very high support contacts per order")
+        risk_factors.append(
+            "Very high support contacts per order"
+        )
+
     elif features["support_contacts_per_order"] >= 0.10:
         score += 15
-        risk_factors.append("Elevated support contacts per order")
+        risk_factors.append(
+            "Elevated support contacts per order"
+        )
 
-    # Refund-to-order value ratio
     if features["refund_to_order_ratio"] >= 0.99:
         score += 15
-        risk_factors.append("Very high refund-to-order ratio")
+        risk_factors.append(
+            "Very high refund-to-order ratio"
+        )
+
     elif features["refund_to_order_ratio"] >= 0.25:
         score += 10
-        risk_factors.append("Elevated refund-to-order ratio")
+        risk_factors.append(
+            "Elevated refund-to-order ratio"
+        )
 
     score = min(score, 100)
 
     if score < 30:
         level = "LOW"
+
     elif score < 60:
         level = "MEDIUM"
+
     else:
         level = "HIGH"
 
@@ -338,7 +339,9 @@ def calculate_behavioral_risk(features):
         "behavioral_risk_level": level,
         "risk_factors": risk_factors
     }
-
+    # ============================================================
+# CREATE MODEL INPUT
+# ============================================================
 
 def create_model_input(request):
 
@@ -382,7 +385,7 @@ def create_model_input(request):
 
         "support_contacts_per_order": float(
             request.support_contacts_per_order
-        ),
+        )
     }
 
     return features
@@ -398,23 +401,28 @@ def fallback_risk_score(features):
 
     if features["return_rate_pct"] >= 60:
         score += 30
+
     elif features["return_rate_pct"] >= 40:
         score += 20
+
     elif features["return_rate_pct"] >= 25:
         score += 10
 
     if features["previous_dispute_count"] >= 4:
         score += 20
+
     elif features["previous_dispute_count"] >= 2:
         score += 10
 
     if features["customer_support_contacts"] >= 6:
         score += 15
+
     elif features["customer_support_contacts"] >= 4:
         score += 8
 
     if features["returns_per_order"] >= 0.6:
         score += 20
+
     elif features["returns_per_order"] >= 0.4:
         score += 10
 
@@ -434,47 +442,90 @@ def fallback_risk_score(features):
 # ============================================================
 
 @app.post("/predict")
-def predict_abuse(request: AbusePredictionRequest):
+def predict_abuse(
+    request: AbusePredictionRequest,
+    save_prediction: bool = True
+):
 
     features = create_model_input(request)
 
     probability = None
 
     # --------------------------------------------------------
-    # Try saved XGBoost model
+    # XGBOOST MODEL
     # --------------------------------------------------------
 
     if xgboost_model is not None:
 
         try:
 
-            model_input = pd.DataFrame([features])
+            feature_names = list(features.keys())
+
+            model_input = pd.DataFrame(
+                [features],
+                columns=feature_names
+            )
 
             if hasattr(xgboost_model, "predict_proba"):
 
-                probability = float(
-                    xgboost_model.predict_proba(model_input)[0][1]
+                probabilities = (
+                    xgboost_model.predict_proba(
+                        model_input
+                    )[0]
                 )
+
+                classes = list(
+                    xgboost_model.classes_
+                )
+
+                # Find probability corresponding to abuse class 1
+                if 1 in classes:
+
+                    abuse_index = classes.index(1)
+
+                    probability = float(
+                        probabilities[abuse_index]
+                    )
+
+                else:
+
+                    raise ValueError(
+                        "Abuse class 1 not found in model classes"
+                    )
 
             else:
 
-                prediction_value = xgboost_model.predict(
-                    model_input
-                )[0]
+                prediction_value = (
+                    xgboost_model.predict(
+                        model_input
+                    )[0]
+                )
 
-                probability = float(prediction_value)
+                probability = float(
+                    prediction_value
+                )
+
+            print("MODEL CLASSES:", xgboost_model.classes_)
+            print("MODEL PROBABILITY:", probability)
 
         except Exception as e:
 
-            print("XGBoost processing warning:", e)
+            print(
+                "XGBoost processing warning:",
+                e
+            )
+
             probability = None
 
     # --------------------------------------------------------
-    # Fallback
+    # FALLBACK
     # --------------------------------------------------------
 
     if probability is None:
-        probability = fallback_risk_score(features)
+
+        probability = fallback_risk_score(
+            features
+        )
 
     probability = max(
         0.0,
@@ -483,13 +534,19 @@ def predict_abuse(request: AbusePredictionRequest):
 
     risk_score = round(
         probability * 100,
-        2
+        4
     )
-    # Separate rule-based behavioral risk index
-    behavioral_risk = calculate_behavioral_risk(features)
 
     # --------------------------------------------------------
-    # Risk level
+    # BEHAVIORAL RISK
+    # --------------------------------------------------------
+
+    behavioral_risk = calculate_behavioral_risk(
+        features
+    )
+
+    # --------------------------------------------------------
+    # RISK LEVEL
     # --------------------------------------------------------
 
     if risk_score >= 70:
@@ -508,7 +565,7 @@ def predict_abuse(request: AbusePredictionRequest):
         prediction = "Likely Legitimate"
 
     # --------------------------------------------------------
-    # Isolation Forest
+    # ISOLATION FOREST
     # --------------------------------------------------------
 
     anomaly_detected = False
@@ -518,11 +575,16 @@ def predict_abuse(request: AbusePredictionRequest):
 
         try:
 
-            anomaly_input = pd.DataFrame([features])
+            anomaly_input = pd.DataFrame(
+                [features],
+                columns=list(features.keys())
+            )
 
-            anomaly_prediction = isolation_forest.predict(
-                anomaly_input
-            )[0]
+            anomaly_prediction = (
+                isolation_forest.predict(
+                    anomaly_input
+                )[0]
+            )
 
             anomaly_detected = bool(
                 anomaly_prediction == -1
@@ -553,7 +615,7 @@ def predict_abuse(request: AbusePredictionRequest):
             )
 
     # --------------------------------------------------------
-    # Final result
+    # FINAL RESULT
     # --------------------------------------------------------
 
     result = {
@@ -568,16 +630,21 @@ def predict_abuse(request: AbusePredictionRequest):
         "risk_score": risk_score,
 
         "risk_level": risk_level,
-        
-        "behavioral_risk_score": behavioral_risk["behavioral_risk_score"],
-        "behavioral_risk_level": behavioral_risk["behavioral_risk_level"],
-         
-        "risk_factors": behavioral_risk["risk_factors"],
 
+        "behavioral_risk_score":
+            behavioral_risk["behavioral_risk_score"],
 
-        "anomaly_detected": anomaly_detected,
+        "behavioral_risk_level":
+            behavioral_risk["behavioral_risk_level"],
 
-        "anomaly_score": anomaly_score,
+        "risk_factors":
+            behavioral_risk["risk_factors"],
+
+        "anomaly_detected":
+            anomaly_detected,
+
+        "anomaly_score":
+            anomaly_score,
 
         "model_details": {
 
@@ -585,32 +652,42 @@ def predict_abuse(request: AbusePredictionRequest):
 
             "anomaly_model": "Isolation Forest"
         },
+
         "risk_score_explanation": (
-            "risk_score is derived from XGBoost probability; "
-            "behavioral_risk_score is a separate experimental rule-based index."
+            "Risk score is derived from XGBoost probability; "
+            "behavioral risk score is a separate experimental "
+            "rule-based index."
         )
     }
 
     # --------------------------------------------------------
-    # Store prediction in MongoDB
+    # SAVE STANDALONE PREDICTION
     # --------------------------------------------------------
 
-    if predictions_collection is not None:
+    if (
+        save_prediction
+        and predictions_collection is not None
+    ):
 
         try:
 
             prediction_record = {
+
                 **features,
+
                 **result,
-                "created_at": datetime.now(timezone.utc)
+
+                "type": "standalone_prediction",
+
+                "created_at": datetime.now(
+                    timezone.utc
+                )
             }
 
-            prediction_record = make_mongo_safe(
-                prediction_record
-            )
-
             predictions_collection.insert_one(
-                prediction_record
+                make_mongo_safe(
+                    prediction_record
+                )
             )
 
         except Exception as e:
@@ -691,27 +768,25 @@ def create_store_order(
 
 def get_customer_history(customer_id: str):
 
-    if customers_collection is None or orders_collection is None:
+    if (
+        customers_collection is None
+        or orders_collection is None
+    ):
         return None
-
-    # --------------------------------------------------------
-    # FIRST: Check customer profile collection.
-    #
-    # This is important for the demo customers because their
-    # support contacts, disputes and other lifetime statistics
-    # are stored in the customers collection.
-    # --------------------------------------------------------
 
     customer = None
 
-    if customers_collection is not None:
+    try:
 
-        try:
-            customer = customers_collection.find_one(
-                {"customer_id": customer_id}
-            )
-        except Exception as e:
-            print("Customer lookup warning:", e)
+        customer = customers_collection.find_one(
+            {
+                "customer_id": customer_id
+            }
+        )
+
+    except Exception as e:
+
+        print("Customer lookup warning:", e)
 
     if customer is not None:
 
@@ -785,8 +860,6 @@ def get_customer_history(customer_id: str):
             )
         )
 
-        # If the customer profile exists, use its lifetime
-        # behavioral statistics directly.
         return {
 
             "customer_id": customer_id,
@@ -806,12 +879,7 @@ def get_customer_history(customer_id: str):
             "wishlist_to_cart_time_hrs": wishlist_time
         }
 
-    # --------------------------------------------------------
-    # SECOND: Fall back to actual order history.
-    # --------------------------------------------------------
-
-    if orders_collection is None:
-        return None
+    # Fallback to order collection
 
     orders = list(
         orders_collection.find(
@@ -834,10 +902,7 @@ def get_customer_history(customer_id: str):
 
     total_refund_amount = sum(
         float(
-            order.get(
-                "refund_amount",
-                0
-            )
+            order.get("refund_amount", 0)
         )
         for order in orders
     )
@@ -846,10 +911,7 @@ def get_customer_history(customer_id: str):
         float(
             order.get(
                 "amount",
-                order.get(
-                    "order_value",
-                    0
-                )
+                order.get("order_value", 0)
             )
         )
         for order in orders
@@ -873,193 +935,137 @@ def get_customer_history(customer_id: str):
 
         "wishlist_to_cart_time_hrs": 48
     }
-
-
-# ============================================================
+    # ============================================================
 # CUSTOMER ANALYSIS
 # ============================================================
 
 @app.post("/analyze-customer")
-def analyze_customer(
-    request: CustomerAnalysisRequest
-):
-    print("ANALYZE-CUSTOMER ROUTE HIT", flush=True)
+def analyze_customer(request: CustomerAnalysisRequest):
+
     customer_id = request.customer_id
 
+    # Fetch customer data from MongoDB
     history = get_customer_history_from_db(customer_id)
-    print("DEBUG CUSTOMER HISTORY:", history)
 
     if history is None:
-
         raise HTTPException(
             status_code=404,
             detail="Customer not found"
         )
 
     total_orders = max(
-        history["total_orders_lifetime"],
+        float(history.get("total_orders_lifetime", 0)),
         1
     )
 
-    total_returns = (
-        history["total_returns_lifetime"]
+    total_returns = float(
+        history.get("total_returns_lifetime", 0)
     )
 
-    total_refund_amount = (
-        history["total_refund_amount"]
+    total_refund_amount = float(
+        history.get("total_refund_amount", 0)
     )
 
     total_order_value = max(
-        history["total_order_value"],
+        float(history.get("total_order_value", 0)),
         1
     )
 
-    return_rate = (
-        total_returns /
-        total_orders
-    ) * 100
+    return_rate = (total_returns / total_orders) * 100
+    returns_per_order = total_returns / total_orders
 
-    returns_per_order = (
-        total_returns /
-        total_orders
+    disputes = float(
+        history.get("previous_dispute_count", 0)
     )
 
-    disputes = (
-        history["previous_dispute_count"]
+    support_contacts = float(
+        history.get("customer_support_contacts", 0)
     )
 
-    support_contacts = (
-        history["customer_support_contacts"]
-    )
-
-    disputes_per_order = (
-        disputes /
-        total_orders
-    )
-
-    support_per_order = (
-        support_contacts /
-        total_orders
-    )
+    disputes_per_order = disputes / total_orders
+    support_per_order = support_contacts / total_orders
 
     refund_to_order_ratio = (
-        total_refund_amount /
-        total_order_value
+        total_refund_amount / total_order_value
     )
 
     prediction_request = AbusePredictionRequest(
-
         total_orders_lifetime=total_orders,
-
         total_returns_lifetime=total_returns,
-
         return_rate_pct=return_rate,
-
         customer_support_contacts=support_contacts,
-
         previous_dispute_count=disputes,
-
-        wishlist_to_cart_time_hrs=(
-            history["wishlist_to_cart_time_hrs"]
+        wishlist_to_cart_time_hrs=float(
+            history.get("wishlist_to_cart_time_hrs", 48)
         ),
-
-        refund_to_order_ratio=(
-            refund_to_order_ratio
-        ),
-
-        returns_per_order=(
-            returns_per_order
-        ),
-
-        disputes_per_order=(
-            disputes_per_order
-        ),
-
-        support_contacts_per_order=(
-            support_per_order
-        )
+        refund_to_order_ratio=refund_to_order_ratio,
+        returns_per_order=returns_per_order,
+        disputes_per_order=disputes_per_order,
+        support_contacts_per_order=support_per_order
     )
 
+    # Do not save a separate prediction record here.
+    # The customer analysis record below is the single record saved.
     prediction = predict_abuse(
-        prediction_request
+        prediction_request,
+        save_prediction=False
     )
 
-    # --------------------------------------------------------
-    # IMPORTANT:
-    # Add calculated behavioral values to the history sent
-    # to the frontend so the dashboard displays the real
-    # values instead of recalculating them incorrectly.
-    # --------------------------------------------------------
-
-    history["return_rate_pct"] = round(
-        return_rate,
-        2
-    )
-
+    # Add calculated values to customer history
+    history["return_rate_pct"] = round(return_rate, 2)
     history["refund_to_order_ratio"] = round(
-        refund_to_order_ratio,
-        2
+        refund_to_order_ratio, 4
     )
-
     history["returns_per_order"] = round(
-        returns_per_order,
-        2
+        returns_per_order, 4
     )
-
     history["disputes_per_order"] = round(
-        disputes_per_order,
-        2
+        disputes_per_order, 4
     )
-
     history["support_contacts_per_order"] = round(
-        support_per_order,
-        2
+        support_per_order, 4
     )
 
     result = {
-
         "customer_id": customer_id,
-
         "customer_history": history,
-
         "analysis": prediction
     }
 
-    # --------------------------------------------------------
-    # Save analysis safely
-    # --------------------------------------------------------
-
+    # Save one customer analysis record
     if predictions_collection is not None:
-
         try:
-
             analysis_record = {
-
                 "customer_id": customer_id,
-
                 "type": "customer_analysis",
-
+                "risk_level": prediction.get("risk_level"),
+                "risk_score": prediction.get("risk_score"),
+                "prediction": prediction.get("prediction"),
+                "abuse_probability": prediction.get(
+                    "abuse_probability"
+                ),
+                "behavioral_risk_score": prediction.get(
+                    "behavioral_risk_score"
+                ),
+                "behavioral_risk_level": prediction.get(
+                    "behavioral_risk_level"
+                ),
+                "anomaly_detected": prediction.get(
+                    "anomaly_detected"
+                ),
+                "anomaly_score": prediction.get(
+                    "anomaly_score"
+                ),
                 "result": result,
-
-                "created_at": datetime.now(
-                    timezone.utc
-                )
+                "created_at": datetime.now(timezone.utc)
             }
 
-            analysis_record = make_mongo_safe(
-                analysis_record
-            )
-
             predictions_collection.insert_one(
-                analysis_record
+                make_mongo_safe(analysis_record)
             )
 
         except Exception as e:
-
-            print(
-                "Customer analysis storage warning:",
-                e
-            )
+            print("Customer analysis storage warning:", e)
 
     return result
 
@@ -1069,22 +1075,17 @@ def analyze_customer(
 # ============================================================
 
 @app.get("/customer/{customer_id}")
-def customer_history(
-    customer_id: str
-):
+def customer_history(customer_id: str):
 
-    history = get_customer_history(
-        customer_id
-    )
+    history = get_customer_history(customer_id)
 
     if history is None:
-
         raise HTTPException(
             status_code=404,
             detail="Customer not found"
         )
 
-    return history
+    return make_mongo_safe(history)
 
 
 # ============================================================
@@ -1094,81 +1095,67 @@ def customer_history(
 @app.get("/dashboard/stats")
 def dashboard_stats():
 
-    if predictions_collection is None:
+    empty_stats = {
+        "customers_analyzed": 0,
+        "high_risk": 0,
+        "medium_risk": 0,
+        "low_risk": 0
+    }
 
-        return {
-            "customers_analyzed": 0,
-            "high_risk": 0,
-            "medium_risk": 0,
-            "low_risk": 0
-        }
+    if predictions_collection is None:
+        return empty_stats
 
     try:
-
         records = list(
             predictions_collection.find(
-                {
-                    "risk_level": {
-                        "$exists": True
-                    }
-                }
-            )
+                {"type": "customer_analysis"}
+            ).sort("created_at", -1)
         )
 
-        high = sum(
-            1
-            for record in records
-            if record.get("risk_level") == "HIGH"
-        )
+        # Keep only the latest analysis for each customer
+        latest_records = {}
 
-        medium = sum(
-            1
-            for record in records
-            if record.get("risk_level") == "MEDIUM"
-        )
+        for record in records:
+            customer_id = record.get("customer_id")
 
-        low = sum(
-            1
-            for record in records
-            if record.get("risk_level") == "LOW"
-        )
+            if customer_id and customer_id not in latest_records:
+                latest_records[customer_id] = record
+
+        high = 0
+        medium = 0
+        low = 0
+
+        for record in latest_records.values():
+
+            risk_level = record.get("risk_level")
+
+            if not risk_level:
+                analysis = (
+                    record.get("result", {}).get("analysis", {})
+                )
+                risk_level = analysis.get("risk_level")
+
+            if risk_level == "HIGH":
+                high += 1
+            elif risk_level == "MEDIUM":
+                medium += 1
+            elif risk_level == "LOW":
+                low += 1
 
         return {
-
-            "customers_analyzed":
-                len(records),
-
-            "high_risk":
-                high,
-
-            "medium_risk":
-                medium,
-
-            "low_risk":
-                low
+            "customers_analyzed": len(latest_records),
+            "high_risk": high,
+            "medium_risk": medium,
+            "low_risk": low
         }
 
     except Exception as e:
-
-        print(
-            "Dashboard statistics error:",
-            e
-        )
-
-        return {
-
-            "customers_analyzed": 0,
-
-            "high_risk": 0,
-
-            "medium_risk": 0,
-
-            "low_risk": 0
-        }
+        print("Dashboard statistics error:", e)
+        return empty_stats
 
 
 # ============================================================
-# RECENT PREDICTIONS
+# RECENT CUSTOMER PREDICTIONS
 # ============================================================
 
 @app.get("/dashboard/recent")
@@ -1178,38 +1165,88 @@ def recent_predictions():
         return []
 
     try:
-
         records = list(
             predictions_collection.find(
-                {
-                    "risk_level": {
-                        "$exists": True
-                    }
-                },
-                {
-                    "_id": 1
-                }
-            )
-            .sort(
+                {"type": "customer_analysis"}
+            ).sort(
                 "created_at",
                 -1
-            )
-            .limit(10)
+            ).limit(50)
         )
 
-        for record in records:
-             record["customer_id"] = record.get(
-               "customer_id",
-               str(record.get("_id", "N/A"))
-             )
-             record.pop("_id", None)
+        latest_records = {}
 
-        return make_mongo_safe(records)
+        for record in records:
+            customer_id = record.get("customer_id")
+
+            if not customer_id:
+                continue
+
+            # Keep only the latest record for each customer
+            if customer_id not in latest_records:
+                latest_records[customer_id] = record
+
+        recent = list(latest_records.values())[:10]
+
+        for record in recent:
+
+            analysis = (
+                record.get("result", {}).get("analysis", {})
+            )
+
+            # Use top-level values, with nested values as fallback
+            record["risk_level"] = (
+                record.get("risk_level")
+                or analysis.get("risk_level")
+            )
+
+            record["risk_score"] = (
+                record.get("risk_score")
+                if record.get("risk_score") is not None
+                else analysis.get("risk_score")
+            )
+
+            record["prediction"] = (
+                record.get("prediction")
+                if record.get("prediction") is not None
+                else analysis.get("prediction")
+            )
+
+            record["abuse_probability"] = (
+                record.get("abuse_probability")
+                if record.get("abuse_probability") is not None
+                else analysis.get("abuse_probability")
+            )
+
+            record["behavioral_risk_score"] = (
+                record.get("behavioral_risk_score")
+                if record.get("behavioral_risk_score") is not None
+                else analysis.get("behavioral_risk_score")
+            )
+
+            record["behavioral_risk_level"] = (
+                record.get("behavioral_risk_level")
+                or analysis.get("behavioral_risk_level")
+            )
+
+            record["anomaly_detected"] = (
+                record.get("anomaly_detected")
+                if record.get("anomaly_detected") is not None
+                else analysis.get("anomaly_detected")
+            )
+
+            record["anomaly_score"] = (
+                record.get("anomaly_score")
+                if record.get("anomaly_score") is not None
+                else analysis.get("anomaly_score")
+            )
+
+            record.pop("_id", None)
+
+        return make_mongo_safe(recent)
 
     except Exception as e:
-
-        print("Recent prediction error:",e)
-
+        print("Recent prediction error:", e)
         return []
 
 
@@ -1278,10 +1315,8 @@ def explain_prediction(request: AbusePredictionRequest):
 
     try:
         explanation = shap_explainer(input_df)
-
         values = np.asarray(explanation.values)
 
-        # For binary classification, select the abuse class
         if values.ndim == 3:
             values = values[0, :, 1]
         elif values.ndim == 2:
